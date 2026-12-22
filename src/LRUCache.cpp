@@ -1,4 +1,5 @@
 #include "LRUCache.h"
+#include <algorithm>
 #include <iostream>
 
 LRUCache::LRUCache(size_t capacity)
@@ -29,8 +30,7 @@ bool LRUCache::put(PointerWrapper<AudioTrack> track) {
     }
     bool evicted = false;
     if (isFull()) {
-        evictLRU();
-        evicted = true;
+        evicted = evictLRU();
     }
     index = findEmptySlot();
     if (index != max_size) {
@@ -107,8 +107,12 @@ size_t LRUCache::findEmptySlot() const {
 void LRUCache::set_capacity(size_t capacity){
     if (max_size == capacity)
         return;
-    //udpate max size
+    while (size() > capacity) {
+        evictLRU();
+    }
+    // Pack the surviving tracks to the front, so resize() only drops empty slots.
+    std::stable_partition(slots.begin(), slots.end(),
+                          [](const CacheSlot& slot) { return slot.isOccupied(); });
     max_size = capacity;
-    //update the slots vector
     slots.resize(capacity);
 }
